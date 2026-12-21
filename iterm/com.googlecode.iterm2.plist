@@ -37,7 +37,7 @@
 	<key>HotkeyModifiers</key>
 	<integer>262401</integer>
 	<key>LeftTabBarWidth</key>
-	<real>262</real>
+	<real>258</real>
 	<key>New Bookmarks</key>
 	<array>
 		<dict>
@@ -768,7 +768,7 @@
 					<key>lines</key>
 					<integer>3</integer>
 					<key>size</key>
-					<string>small</string>
+					<string>regular</string>
 				</dict>
 				<dict>
 					<key>id</key>

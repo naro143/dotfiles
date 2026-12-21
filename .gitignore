@@ -3,5 +3,6 @@ vim/nvim/*
 vim/.vim/view
 vim/.vim/sessions
 brewfiles/*.lock.json
+tmux/secret.conf
 zsh/secret.zsh
 git/.gitconfig-naro143

@@ -76,3 +76,35 @@ function ssh() {
   
   command ssh $@
 }
+
+autoload -Uz add-zsh-hook
+tmux_tab_preexec() {
+  [[ -n $TMUX_PANE ]] || return
+  local cmd=${1%%$'\n'*}
+  [[ -n $cmd ]] || cmd=$2
+  cmd=${cmd#"${cmd%%[^[:space:]]*}"}
+  case ${${(Az)3}[1]:t} in
+    tig|vi|vim|nvim|less|more|man|top|htop|claude)
+      unset _tmux_tab_started
+      tmux set -p -t "$TMUX_PANE" -u @cmd_state 2>/dev/null
+      ;;
+    *)
+      _tmux_tab_started=$SECONDS
+      tmux set -p -t "$TMUX_PANE" @cmd "$cmd" \; set -p -t "$TMUX_PANE" @cmd_state run 2>/dev/null
+      ;;
+  esac
+}
+tmux_tab_precmd() {
+  local exit_status=$? state=fail
+  [[ -n $TMUX_PANE && -n $_tmux_tab_started ]] || return
+  (( exit_status == 0 )) && state=ok
+  if (( SECONDS - _tmux_tab_started < 10 )); then
+    tmux set -p -t "$TMUX_PANE" -u @cmd_state 2>/dev/null
+  else
+    tmux if -F -t "$TMUX_PANE" '#{E:@tab-viewing}' "set -p -t $TMUX_PANE -u @cmd_state" "set -p -t $TMUX_PANE @cmd_state $state" 2>/dev/null
+  fi
+  unset _tmux_tab_started
+}
+add-zsh-hook preexec tmux_tab_preexec
+add-zsh-hook precmd tmux_tab_precmd
+[[ -n $TMUX_PANE ]] && tmux set -p -t "$TMUX_PANE" -u @cmd_state 2>/dev/null

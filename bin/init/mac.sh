@@ -63,6 +63,7 @@ curl -O https://raw.githubusercontent.com/h-matsuo/macOS-trash/master/trash; chm
 [ -d ~/.vim ] && mv ~/.vim ~/backup/
 [ -f ~/.config/coc/extensions/package.json ] && mv ~/.config/coc/extensions/package.json ~/backup/
 [ -f ~/.tigrc ] && mv ~/.tigrc ~/backup/
+[ -f ~/.claude/keybindings.json ] && mv ~/.claude/keybindings.json ~/backup/
 
 "$(brew --prefix)/opt/fzf/install"
 
@@ -85,6 +86,8 @@ ln -s ~/dotfiles/efm-langserver/efm-config.yml ~/.config/efm-langserverconfig.ya
 # ln -s ~/dotfiles/yabai/.yabairc ~/.yabairc
 # ln -s ~/dotfiles/skhd/.skhdrc ~/.skhdrc
 ln -s ~/dotfiles/ripgrep/.rgignore ~/.rgignore
+mkdir -p ~/.claude
+ln -s ~/dotfiles/claude/keybindings.json ~/.claude/keybindings.json
 
 source ~/.zshrc
 

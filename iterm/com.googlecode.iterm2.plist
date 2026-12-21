@@ -18,12 +18,14 @@
 	<false/>
 	<key>HapticFeedbackForEsc</key>
 	<false/>
+	<key>HideActivityIndicator</key>
+	<true/>
 	<key>HideScrollbar</key>
 	<false/>
 	<key>HideTab</key>
-	<true/>
-	<key>HideTabNumber</key>
 	<false/>
+	<key>HideTabNumber</key>
+	<true/>
 	<key>Hotkey</key>
 	<true/>
 	<key>HotkeyChar</key>
@@ -34,6 +36,8 @@
 	<true/>
 	<key>HotkeyModifiers</key>
 	<integer>262401</integer>
+	<key>LeftTabBarWidth</key>
+	<real>262</real>
 	<key>New Bookmarks</key>
 	<array>
 		<dict>
@@ -354,7 +358,7 @@
 			<key>Disable Window Resizing</key>
 			<true/>
 			<key>Enable Triggers in Interactive Apps</key>
-			<true/>
+			<false/>
 			<key>Flashing Bell</key>
 			<false/>
 			<key>Foreground Color</key>
@@ -444,6 +448,19 @@
 					<integer>11</integer>
 					<key>Text</key>
 					<string>0x7f</string>
+				</dict>
+				<key>0xd-0x100000-0x24-0x1</key>
+				<dict>
+					<key>Action</key>
+					<integer>10</integer>
+					<key>Apply Mode</key>
+					<integer>0</integer>
+					<key>Escaping</key>
+					<integer>2</integer>
+					<key>Text</key>
+					<string>[27;5;13~</string>
+					<key>Version</key>
+					<integer>2</integer>
 				</dict>
 				<key>0xf700-0x220000</key>
 				<dict>
@@ -735,14 +752,49 @@
 			<false/>
 			<key>Shortcut</key>
 			<string></string>
+			<key>Show Rich Tab Content</key>
+			<true/>
 			<key>Silence Bell</key>
 			<false/>
+			<key>Suppress Alerts in Active Session</key>
+			<true/>
 			<key>Sync Title</key>
 			<false/>
+			<key>Tab Content Layout</key>
+			<array>
+				<dict>
+					<key>id</key>
+					<string>builtin.title</string>
+					<key>lines</key>
+					<integer>3</integer>
+					<key>size</key>
+					<string>small</string>
+				</dict>
+				<dict>
+					<key>id</key>
+					<string>custom.E524C780-CDD4-4438-9C91-88101788A948</string>
+					<key>size</key>
+					<string>small</string>
+				</dict>
+			</array>
+			<key>Tab Content Lines</key>
+			<dict>
+				<key>custom.E524C780-CDD4-4438-9C91-88101788A948</key>
+				<dict>
+					<key>collapse</key>
+					<false/>
+					<key>html</key>
+					<true/>
+					<key>text</key>
+					<string>\(user.tabMark?)\(iterm2.escape_html(string: session.terminalWindowName?))</string>
+				</dict>
+			</dict>
 			<key>Tags</key>
 			<array/>
 			<key>Terminal Type</key>
 			<string>xterm-256color</string>
+			<key>Title Components</key>
+			<integer>0</integer>
 			<key>Transparency</key>
 			<real>0.0</real>
 			<key>Triggers</key>
@@ -847,23 +899,37 @@
 	</dict>
 	<key>PreserveWindowSizeWhenTabBarVisibilityChanges</key>
 	<false/>
+	<key>Print In Black And White</key>
+	<true/>
 	<key>QuitWhenAllWindowsClosed</key>
+	<true/>
+	<key>ScrollableSideTabBar</key>
 	<true/>
 	<key>SeparateStatusBarsPerPane</key>
 	<false/>
+	<key>ShowNewOutputIndicator</key>
+	<false/>
+	<key>ShowPaneTitles</key>
+	<true/>
 	<key>SmartPlacement</key>
 	<true/>
 	<key>SoundForEsc</key>
 	<false/>
+	<key>StretchTabsToFillBar</key>
+	<true/>
 	<key>TabStyleWithAutomaticOption</key>
 	<integer>4</integer>
 	<key>TabViewType</key>
-	<integer>0</integer>
+	<integer>2</integer>
+	<key>TabsHaveCloseButton</key>
+	<false/>
 	<key>UseBorder</key>
 	<false/>
 	<key>UseLionStyleFullscreen</key>
 	<false/>
 	<key>VisualIndicatorForEsc</key>
+	<false/>
+	<key>WindowNumber</key>
 	<false/>
 	<key>findMode_iTerm</key>
 	<integer>0</integer>

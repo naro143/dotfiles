@@ -95,7 +95,7 @@ printf '<font color="#0085e8">■</font> ' | base64
 - `(/|$)` で、`<repo-a>-2` のような名前の続くリポジトリには当たらない。リポジトリの下のフォルダは同じ扱いになる
 - base64 には `,`・`}`・`#` が出ないので、format の条件の中にそのまま書ける
 - format の条件の値の中のカンマは `#,` と書く（`bg=#0085e8#,fg=#000000`）。16 進は小文字で書く（大文字だと `#F` などが format の別名として展開される）
-- 先頭で `status-bg`・`status-fg` を外すのは、これらがあると `status-style` の色より勝つため（下の「変えるとき・罠」にある、テーマの順番の件を見る）
+- 先頭で `status-bg`・`status-fg` を外すのは、テーマ（onedark）が設定するこれらの色が `status-style` の色より勝つため。`.tmux.conf` は `secret.conf` を、テーマより後（ファイルの末尾）で読む
 
 ### 3. リンクを張る
 
@@ -225,7 +225,7 @@ jq -r '.hooks | to_entries[] | .key as $e | .value[] | "\($e) \(.matcher // "") 
   tmux -L test kill-server
   ```
 
-- テーマの順番: `.tmux.conf` は `tmux/secret.conf` を読んだ後に、テーマ（`tmux/color-themes/onedark.tmux`）を流す。テーマが `status-bg`・`status-fg` を設定し直すので、新しく起動した tmux では、ステータスバーがリポジトリの色にならない（tmux 3.8a で確かめた。枠の色とタブの印は影響を受けない）。動いている tmux では `tmux set -gu status-bg` と `tmux set -gu status-fg` で直る
+- `tmux/secret.conf` は `.tmux.conf` の末尾で読む。テーマ（`tmux/color-themes/onedark.tmux`）より前で読むと、テーマが `status-bg`・`status-fg` を設定し直し、新しく起動した tmux のステータスバーがリポジトリの色にならない（tmux 3.8a で確かめた）
 - `extended-keys` を後から on にしても、attach 済みのクライアントには効かない（Shift+Enter・⌘Enter が届かない）。`tmux detach-client -E 'tmux -u attach -t <セッション>'` でつなぎ直す。つなぎ直した直後は、裏のタブも「見ている」扱いになるので、各タブを 1 回開く。届かないときは、確かめ方の `client_termfeatures`（extkeys）と `pane_key_mode`（Claude のペインで Ext 2）を見る
 - iTerm2 の「タイトル」を変えても、題名を受け取ったことのあるタブは追従しない（iTerm2 がそのセッションだけの設定を持つ）。開いているタブは「セッション → セッションを編集… → 一般 → タイトル」で 1 つずつ直す。「ジョブ」が残ると、末尾に「(tmux)」が付く
 - iTerm2 の「Save Now」で「Overwrite it?」と聞かれたら、フォルダの plist が iTerm2 の起動後に変わっている（git pull など）。上書きすると、その変更が消える

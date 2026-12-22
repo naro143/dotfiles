@@ -1,10 +1,10 @@
 # iTerm2・tmux・Claude Code の設定
 
-普通の tmux（`tmux -CC` ではない）の中で Claude Code やコマンドを動かし、iTerm2 の縦タブに、タブごとの作業と状態・リポジトリとブランチを出す。Claude の入力は Enter で改行、⌘Enter で送信にする。
+普通の tmux（`tmux -CC` ではない）の中で Claude Code やコマンドを動かし、iTerm2 の縦タブに、タブごとの作業と状態・リポジトリとブランチを出す。Claude の入力は Enter で改行、⌘Enter で送信にする。tmux のステータスバーと Claude Code のステータスラインには、Claude の使用量（5 時間と 7 日の上限の %）を出す。
 
 別の Mac では、このファイルを Claude に読ませて同じ設定を作る。
 
-確かめた版: iTerm2 3.7.10・tmux 3.8a・Claude Code 2.1.353・zsh・macOS 27（2026-12-21）
+確かめた版: iTerm2 3.7.10・tmux 3.8a・Claude Code 2.1.353・zsh・macOS 27（2026-12-21）。使用量の表示は Claude Code 2.1.354（2026-12-22）
 
 ## 見え方
 
@@ -19,6 +19,16 @@
 
 Claude の通知は macOS のバナーだけにする（ベルの音・タブのベルの印は出さない）。
 
+tmux のステータスバー（上端）は Claude の使用量だけを出し、背景はリポジトリの色（`tmux/secret.conf`）にする。窓の一覧・ホスト名・パス・日時は出さない。
+
+```
+5h ▰▱▱▱▱▱▱▱▱▱ 12% ~15:00 / 7d ▰▰▱▱▱▱▱▱▱▱ 29% ~12/26 21:00
+```
+
+- 5h・7d は、5 時間と 7 日の上限の使用率と、次のリセットの時刻。棒は 10 マス（切り捨て）。80% 以上は反転する
+- リセットを過ぎた方も消さず、次の区間を出す。5h は `5h ▱▱▱▱▱▱▱▱▱▱ 0%`（次に送るまでリセットの時刻が決まらない）。7d は `0% ~<前のリセットの 7 日後>`。その時刻も過ぎたら時刻を外す
+- Claude Code のステータスライン（入力欄の下）は、同じ文字の後ろに ` | ctx 31%` を付ける。ctx はその会話のコンテキストの使用率で、自動の compact が始まるところが 100%
+
 ## 前提
 
 - dotfiles を `~/dotfiles` に clone する。`.tmux.conf`・Claude の hooks・`.zshrc` がこのパスを直接書いている
@@ -26,6 +36,7 @@ Claude の通知は macOS のバナーだけにする（ベルの音・タブの
 - zsh を開くと `tmux -u` を起動する（`zsh/.zshrc` の先頭）。iTerm2 のタブ 1 つが tmux のセッション 1 つになる
 - tmux の新しいペインは `reattach-to-user-namespace` を通してシェルを起動する（`tmux/mac.conf`）。入っていないと、ペインが開いてすぐ閉じる
 - Claude のペインは、プロセスの名前が `claude` であることで見分ける（tmux の `#{pane_current_command}`）。手元はネイティブ版の Claude Code
+- 使用量は、claude.ai のアカウントで Claude Code にログインしているときだけ出る（API キーでは出ない）。公式のドキュメントは Pro・Max・Ultra としか書いていないが、Team でも出た
 - 入れないもの: iTerm2 のシェル統合・Claude Code Integration・Python API・`tmux -CC`。iTerm2 3.7 の Claude の状態の表示（Session Status）は `tmux -CC` のペインにしか効かないので、tmux の題名で代わりに出している。`tmux -CC` にすると、tmux のステータスバーと枠の色も出なくなる
 
 ## 仕組み
@@ -37,21 +48,24 @@ Claude の通知は macOS のバナーだけにする（ベルの音・タブの
    - `OSC 2`: `tmux/tab-repo.sh` の出力 → iTerm2 の変数 `session.terminalWindowName`（窓の題名にも出る）
 3. iTerm2 のタイトルの行は、プロファイルの「タイトル」で何も選ばないと、OSC 0 の文字をそのまま出す。カスタムの行は、2 つの変数を HTML で並べる
 4. `pane-focus-in` のフックと `@tab-viewing`（前に出ているタブで今見ているペインか）で、見たペインの印を変える
+5. Claude Code のステータスラインが `tmux/claude-usage.sh` を動かす（返事が来たとき・10 秒ごと・リセットの時刻）。スクリプトは stdin の `rate_limits` から、5h・7d の文字・%・リセットの時刻を tmux の global の `@claude_5h*`・`@claude_7d*` に書く。複数の Claude が書き合うので、リセットが新しいとき、またはリセットが同じで % が大きいときだけ書く。書いた後で `#{E:@status-usage}` を読み直し、` | ctx 〇%` を付けて出す
+6. tmux のステータスバーは、`status-right` で `@status-usage` を 1 秒ごとに展開する。今の時刻（`%s`）がリセットを過ぎた窓は、次の区間の文字（`@claude_5h_after`・`@claude_7d_after`）にする
 
 ## ファイル
 
 | ファイル | 中身 | git |
 | --- | --- | --- |
-| `tmux/.tmux.conf` | 題名（`@tab-*`・`set-titles-string`）、見たら印を変えるフック、`allow-passthrough`・`focus-events`・`extended-keys` | 入れる |
+| `tmux/.tmux.conf` | 題名（`@tab-*`・`set-titles-string`）、見たら印を変えるフック、ステータスバー（`@status-*`）、`allow-passthrough`・`focus-events`・`extended-keys` | 入れる |
 | `tmux/tab-repo.sh` | `リポジトリ名 (ブランチ)` を出す | 入れる |
 | `tmux/claude-state.sh` | Claude の hooks から `@claude_state` を書く | 入れる |
+| `tmux/claude-usage.sh` | Claude Code のステータスラインから使用量を tmux に書き、使用量とコンテキストの使用率を出す | 入れる |
 | `tmux/secret.conf` | リポジトリごとの色（ステータスバー・枠・タブの印） | 入れない（公開しない名前が入る） |
 | `zsh/command.zsh` | コマンドの状態（`@cmd_state`・`@cmd`） | 入れる |
 | `zsh/directory.zsh` | 今のディレクトリを OSC 7 で知らせる | 入れる |
 | `zsh/secret.zsh` | zsh の公開しない設定 | 入れない |
 | `iterm/com.googlecode.iterm2.plist` | iTerm2 の設定のすべて | 入れる |
 | `claude/keybindings.json` | Enter で改行・⌘Enter で送信 | 入れる |
-| `~/.claude/settings.json` | Claude の hooks・通知 | 入れない（ほかの仕事の設定が入る） |
+| `~/.claude/settings.json` | Claude の hooks・通知・ステータスライン | 入れない（ほかの仕事の設定が入る） |
 
 ## 手順
 
@@ -74,9 +88,6 @@ brew install --cask iterm2
 - 写せないときは、`zsh/secret.zsh` は空のファイルにする。`tmux/secret.conf` は次の形で書く。リポジトリの場所と色はユーザーに聞き、`<org>`・`<repo-a>`・`<repo-b>` と色を置き換える。色を付けないなら空のファイルでよい
 
 ```tmux
-set -gu status-bg
-set -gu status-fg
-
 set -g @repo_key '#{?#{m/r:/<org>/<repo-a>(/|$),#{pane_current_path}},a,#{?#{m/r:/<org>/<repo-b>(/|$),#{pane_current_path}},b,}}'
 
 set -g status-style '#{?#{==:#{E:@repo_key},a},bg=#0085e8#,fg=#000000,#{?#{==:#{E:@repo_key},b},bg=#0068b5#,fg=#000000,bg=#282c34#,fg=#aab2bf}}'
@@ -95,7 +106,6 @@ printf '<font color="#0085e8">■</font> ' | base64
 - `(/|$)` で、`<repo-a>-2` のような名前の続くリポジトリには当たらない。リポジトリの下のフォルダは同じ扱いになる
 - base64 には `,`・`}`・`#` が出ないので、format の条件の中にそのまま書ける
 - format の条件の値の中のカンマは `#,` と書く（`bg=#0085e8#,fg=#000000`）。16 進は小文字で書く（大文字だと `#F` などが format の別名として展開される）
-- 先頭で `status-bg`・`status-fg` を外すのは、テーマ（onedark）が設定するこれらの色が `status-style` の色より勝つため。`.tmux.conf` は `secret.conf` を、テーマより後（ファイルの末尾）で読む
 
 ### 3. リンクを張る
 
@@ -117,6 +127,7 @@ zsh のほかの準備（プラグイン・プロンプトなど）は、この�
 ```json
 {
   "preferredNotifChannel": "iterm2",
+  "statusLine": {"type": "command", "command": "sh ~/dotfiles/tmux/claude-usage.sh", "refreshInterval": 10},
   "hooks": {
     "SessionStart": [{"matcher":"startup|resume|clear","hooks":[{"type":"command","command":"sh ~/dotfiles/tmux/claude-state.sh idle"}]}],
     "UserPromptSubmit": [{"hooks":[{"type":"command","command":"sh ~/dotfiles/tmux/claude-state.sh working"}]}],
@@ -135,6 +146,7 @@ zsh のほかの準備（プラグイン・プロンプトなど）は、この�
 - `preferredNotifChannel` を `iterm2_with_bell` にしない。通知 1 回ごとに、ベルの音・タブのベルの印・iTerm2 の「Bell」のバナーが重なる
 - hooks に `async` を付けない。後のイベントと順番が入れ替わる
 - settings.json は、保存するとすぐ動いている Claude にも効く
+- `refreshInterval` は、止まっているセッションのステータスラインをバーより古くしないため（ほかのセッションが書いた値を 10 秒ごとに読み直す）。既に別の `statusLine` があるときは、置き換えるかをユーザーに聞く
 
 ### 5. macOS と iTerm2（ユーザーがする）
 
@@ -203,6 +215,9 @@ tmux list-panes -a -F '#{session_name}:#{window_index}.#{pane_index} #{pane_curr
 jq -r '.preferredNotifChannel' ~/.claude/settings.json            # iterm2
 jq -r '.hooks | to_entries[] | .key as $e | .value[] | "\($e) \(.matcher // "") \(.hooks[].command)"' ~/.claude/settings.json | grep -c claude-state.sh   # 10
 [ -e ~/.claude/keybindings.json ] && readlink ~/.claude/keybindings.json   # ~/dotfiles/claude/keybindings.json の絶対パス
+jq -r '.statusLine.command' ~/.claude/settings.json               # sh ~/dotfiles/tmux/claude-usage.sh
+tmux show -g | grep -c '^@claude_'                                # Claude が 1 回返事をした後なら 8
+tmux display -p '#{E:@status-usage}'                              # 5h … / 7d …（#[noreverse] も付く。空なら、まだ値が無い）
 ```
 
 `list-panes` では、Claude に送った後のペインが `claude=working`、別のタブで 10 秒以上のコマンドを終えたペインが `cmd=ok` になる。
@@ -213,10 +228,11 @@ jq -r '.hooks | to_entries[] | .key as $e | .value[] | "\($e) \(.matcher // "") 
 - Claude に送ると ⏳ になる。別のタブにいる間に終わると ✅ になり、そのタブを開くと 💤 になる
 - Enter と Shift+Enter で改行、⌘Enter で送信になる
 - 別のタブの Claude が承認を 6 秒ほど待つと、バナーが 1 つ出る（ベルの音・タブの印は無い）。見ているタブからは出ない
+- 上のバーに使用量が出て、Claude の入力欄の下に同じ文字と ctx が出る
 
 ## 変えるとき・罠
 
-- 設定を変えたとき、動いている tmux に `.tmux.conf` を丸ごと `source-file` し直さない（テーマのスクリプトが流れ直し、`terminal-features` が重なる）。変えた行だけを `tmux set …` で入れるか、その行だけを書いたファイルを `source-file` する
+- 設定を変えたとき、動いている tmux に `.tmux.conf` を丸ごと `source-file` し直さない（`terminal-features` が重なる）。変えた行だけを `tmux set …` で入れるか、その行だけを書いたファイルを `source-file` する
 - 試すときは使い捨てのサーバー（`-L`）で、ペインは `sleep` にする（zsh を起動すると rc と hooks が動く）:
 
   ```sh
@@ -225,7 +241,7 @@ jq -r '.hooks | to_entries[] | .key as $e | .value[] | "\($e) \(.matcher // "") 
   tmux -L test kill-server
   ```
 
-- `tmux/secret.conf` は `.tmux.conf` の末尾で読む。テーマ（`tmux/color-themes/onedark.tmux`）より前で読むと、テーマが `status-bg`・`status-fg` を設定し直し、新しく起動した tmux のステータスバーがリポジトリの色にならない（tmux 3.8a で確かめた）
+- `tmux/secret.conf` は `.tmux.conf` の末尾で読む。前で読むと、`.tmux.conf` の `status-style`（`secret.conf` が無い・空のときの色）が後から上書きし、ステータスバーがリポジトリの色にならない
 - `extended-keys` を後から on にしても、attach 済みのクライアントには効かない（Shift+Enter・⌘Enter が届かない）。`tmux detach-client -E 'tmux -u attach -t <セッション>'` でつなぎ直す。つなぎ直した直後は、裏のタブも「見ている」扱いになるので、各タブを 1 回開く。届かないときは、確かめ方の `client_termfeatures`（extkeys）と `pane_key_mode`（Claude のペインで Ext 2）を見る
 - iTerm2 の「タイトル」を変えても、題名を受け取ったことのあるタブは追従しない（iTerm2 がそのセッションだけの設定を持つ）。開いているタブは「セッション → セッションを編集… → 一般 → タイトル」で 1 つずつ直す。「ジョブ」が残ると、末尾に「(tmux)」が付く
 - iTerm2 の「Save Now」で「Overwrite it?」と聞かれたら、フォルダの plist が iTerm2 の起動後に変わっている（git pull など）。上書きすると、その変更が消える
@@ -234,6 +250,13 @@ jq -r '.hooks | to_entries[] | .key as $e | .value[] | "\($e) \(.matcher // "") 
 - 題名に改行は使えない（iTerm2 は OSC 0・1・2 を最初の改行で切る）。件の区切りは U+2028 にする
 - Claude は `allow-passthrough` が on のときだけ、通知を tmux の外へ送る。その前から動いている Claude は起動し直す（`/exit` → `claude -c`）
 - zsh の hooks を変えたら、開いているシェルは `source ~/.zshrc` するか開き直す
+- 5h のリセットは、リセットの後に最初に送ったメッセージの時の頭から 5 時間後（決まった時刻ではない。2026-12-22 に確かめた）。7d は毎週決まった時刻なので、リセットを過ぎたら前のリセットの 7 日後を出す
+- バーが変わるのは、Claude Code が返事を受けたときだけ。claude.ai やデスクトップアプリで送った分は、次に Claude Code が返事を受けたときに入る
+- 同じリセットのまま % が下がると、バーは窓の終わりまで高いまま（大きい % を残すため）
+- `status-right-length` を外さない。既定の 40 だと 7d の後ろが切れる
+- macOS の `/bin/sh`（bash 3.2）は、`"$(…)"` の中に直接書いた jq の式の `#{…}` を壊す。jq の式は変数に入れて渡す
+- `claude-usage.sh` を手で試すときは、`TMUX` を使い捨てのサーバーのソケットに向ける。この先のリセットの値をライブに書くと、そのリセットまで残る
+- 読み直した文字が空だと（`@status-usage` が無いとき）、スクリプトはそのセッションの値で黙って出す。見た目では気づけないので、確かめ方の `display -p` を見る
 
 ## 使わないことにしたもの
 
@@ -245,6 +268,7 @@ jq -r '.hooks | to_entries[] | .key as $e | .value[] | "\($e) \(.matcher // "") 
 
 ## 一次情報
 
-- Claude Code: https://code.claude.com/docs/en/terminal-config.md （tmux）・ https://code.claude.com/docs/en/keybindings
+- Claude Code: https://code.claude.com/docs/en/terminal-config.md （tmux）・ https://code.claude.com/docs/en/keybindings ・ https://code.claude.com/docs/en/statusline.md （ステータスライン）
+- 使用量の上限: https://support.claude.com/en/articles/11647753-how-do-usage-and-length-limits-work ・ https://support.claude.com/en/articles/9266767-what-is-the-team-plan
 - iTerm2: https://iterm2.com/documentation-session-status.html ・ https://iterm2.com/claude-code-integration.html
 - iTerm2 のソース（https://github.com/gnachman/iTerm2 の 3.7.10）: `sources/TerminalView/TabContentModel.swift`（リッチタブの行・HTML）・`sources/Language/BuiltInFunctions/iTermSessionTitleBuiltInFunction.m`（タイトル）・`sources/VT100/VT100Terminal.m`（SetUserVar・題名の改行）・`sources/Settings/iTermPreferences.h`（設定の保存のモード）

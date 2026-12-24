@@ -1,3 +1,7 @@
+"--- leader ---
+" must be set before plugins are loaded
+let g:mapleader = "\<Space>"
+
 "--- basic ---
 " move line in displayed lines
 nnoremap j gj
@@ -22,6 +26,8 @@ nnoremap sv :<C-u>vsplit<CR>
 nnoremap sq :<C-u>q<CR>
 
 "--- insert mode ---
+inoremap jk <Esc>
+
 " emacs basic keybind
 imap <C-p> <Up>
 imap <C-n> <Down>

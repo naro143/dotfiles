@@ -3,9 +3,20 @@
 let g:mapleader = "\<Space>"
 
 "--- basic ---
-" move line in displayed lines
-nnoremap j gj
-nnoremap k gk
+" move with j k l ; (left down up right), same as the arrows on the keyboard's Fn layer
+" up/down move line in displayed lines
+nnoremap j h
+nnoremap k gj
+nnoremap l gk
+nnoremap ; l
+xnoremap j h
+xnoremap k j
+xnoremap l k
+xnoremap ; l
+onoremap j h
+onoremap k j
+onoremap l k
+onoremap ; l
 nnoremap <down> gj
 nnoremap <up> gk
 
@@ -13,10 +24,10 @@ nnoremap <up> gk
 nnoremap s <Nop>
 
 " move to window
-nnoremap sj <C-w>j
-nnoremap sk <C-w>k
-nnoremap sl <C-w>l
-nnoremap sh <C-w>h
+nnoremap sj <C-w>h
+nnoremap sk <C-w>j
+nnoremap sl <C-w>k
+nnoremap s; <C-w>l
 
 " split window
 nnoremap ss :<C-u>split<CR>

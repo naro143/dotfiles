@@ -9,7 +9,8 @@
 | コピー・貼り付け・取り消し・閉じる・新規タブ | C V Z W T | ⌘ |
 | アプリ切り替え（⌘Tab、Tab = Fn + `=`） | `=` | ⌘ + Fn |
 | ブラウザのタブ切り替え（Ctrl+Tab） | `=` | Ctrl + Fn |
-| tmux の prefix（Ctrl+S） | S | Ctrl |
+| tmux の prefix（Ctrl+Q） | Q、Orca は S + D の同時押し | Ctrl |
+| vim・tmux・tig の移動（← ↓ ↑ →） | | J K L `;` |
 | ⌘ + 右手の文字（L N P K など） | ⌘ | 文字 |
 | Esc | 左上の端 | |
 | 矢印（← ↓ ↑ →） | Fn | J K L `;` |

@@ -21,6 +21,11 @@ set refresh-mode = auto
 color cursor black white bold
 
 # key bindings
+# move with j k l ; (left down up right)
+bind generic j scroll-left
+bind generic k move-down
+bind generic l move-up
+bind generic ; scroll-right
 bind generic C !sh -c "command -v git-cz && (git-cz;:) || git commit"
 bind generic A !git commit --amend
 bind generic F !git fetch %(remote)

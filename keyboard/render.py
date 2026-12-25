@@ -28,12 +28,14 @@ ORCA = [
         R=[[*"YUIOP", "`"], [*"HJKL;", "-"], ["N", "M", ",", ".", "'", "Fn"],
            [None, "Enter", "⌘|単押し かな", "⇧", "⌥", "F層"]],
         LI="Ctrl", RI="Ctrl", LT="⌫", W="縦スクロール",
-        LP=("縦スクロール",), RP=("上: Ctrl+←", "下: Ctrl+→"))),
+        LP=("縦スクロール",), RP=("上: Ctrl+←", "下: Ctrl+→"),
+        # 同時押し: (左右, 段, 左側のキーの列, 働き)
+        COMBO=[("L", 1, 2, "tmux"), ("L", 1, 3, "画面一覧"), ("R", 1, 1, "左クリック"), ("R", 1, 2, "右クリック")])),
     ("Fn(左右の端の3段目を押している間)", dict(
-        L=[["", *FN_L[0][1:]], ["Tab", "/", "\\", "[", "]", "左クリック"],
-           ["Fn", "", "", "", "Ctrl+↑|画面一覧", "右クリック"], ["", *["▽"] * 4]],
-        R=[[*FN_R[0][:5], ""], ["左クリック", "←", "↓", "↑", "→", "Tab"],
-           ["右クリック", "Ctrl+↑|画面一覧", "", "", "", "Fn"], [None, *["▽"] * 4, ""]],
+        L=[["", *FN_L[0][1:]], ["Tab", "/", "\\", "[", "]", ""],
+           ["Fn", *[""] * 5], ["", *["▽"] * 4]],
+        R=[[*FN_R[0][:5], ""], ["", "←", "↓", "↑", "→", "Tab"],
+           [*[""] * 5, "Fn"], [None, *["▽"] * 4, ""]],
         LI="▽", RI="▽", LT="▽", W="横スクロール")),
     ("F層(左右の下端を押している間・低頻度)", dict(
         L=[*F_L, [*[""] * 5, "電池|残量を表示"], ["F層"] + ["▽"] * 4],
@@ -52,9 +54,7 @@ KINESIS = [
         LT=["", "Ctrl", "Space", "⌫", "", "⌘|単押し 英数"],
         RT=["", "Ctrl", "Enter", "", "", "⌘|単押し かな"])),
     (ORCA[1][0], dict(
-        # クリックは Orca だけ
-        L=[E5, FN["L"][0], *([*r[:5], ""] for r in FN["L"][1:3]), FN["L"][3]],
-        R=[E5, FN["R"][0], *(["", *r[1:]] for r in FN["R"][1:3]), FN["R"][3]],
+        L=[E5, *FN["L"]], R=[E5, *FN["R"]],
         LI=["▽", "", ""], RI=["▽", "", ""],
         LT=["▽"] * 6, RT=["▽"] * 6)),
     (ORCA[2][0], dict(
@@ -119,6 +119,12 @@ def orca(d, oy):
     for r, row in enumerate(d["R"]):
         out += [key(R0 + c * P, oy + r * P + stag_r[c], s)
                 for c, s in enumerate(row) if s is not None]
+    for side, r, c, s in d.get("COMBO", ()):  # 2つのキーにまたがる印
+        x0, stag = (L0, stag_l) if side == "L" else (R0, stag_r)
+        x, y = x0 + (c + .5) * P, oy + r * P + (stag[c] + stag[c + 1]) / 2 + 22
+        out.append(f'<rect x="{x-29}" y="{y-8}" width="58" height="16" rx="8" '
+                   f'fill="#cfeedd" stroke="#3f9b6c"/>')
+        out.append(text(x, y + 3.5, s, 9.5))
     out.append(key(L0 + 6 * P, oy + 2 * P + 30, d["LI"]))
     out.append(key(R0 - P, oy + 2 * P + 30, d["RI"]))
     out.append(key(L0 + 5 * P + 12, oy + 3 * P + 36, d["LT"], rot=28))
@@ -199,5 +205,5 @@ if __name__ == "__main__":
     n_orca = sum(s is not None for row in ORCA[0][1]["L"] + ORCA[0][1]["R"] for s in row) + 3
     assert n_orca == 49, n_orca
     check()
-    sheet("orca-echo", "Keychron Orca echo", ORCA, orca, 1220, 375, "位置は写真からの概略")
+    sheet("orca-echo", "Keychron Orca echo", ORCA, orca, 1220, 375, "2つのキーにまたがる緑の印 = 同時押し")
     sheet("kinesis-advantage360", "Kinesis Advantage360 Pro", KINESIS, kinesis, 1310, 625, "")

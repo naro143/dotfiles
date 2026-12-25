@@ -7,11 +7,11 @@
 | Alfred（⌘Space） | Space | ⌘ |
 | 英数 / かな | ⌘ 単押し | ⌘ 単押し |
 | コピー・貼り付け・取り消し・閉じる・新規タブ | C V Z W T | ⌘ |
-| アプリ切り替え（⌘Tab） | Tab | ⌘ |
-| ブラウザのタブ切り替え（Ctrl+Tab） | Tab | Ctrl |
+| アプリ切り替え（⌘Tab、Tab = Fn + `=`） | `=` | ⌘ + Fn |
+| ブラウザのタブ切り替え（Ctrl+Tab） | `=` | Ctrl + Fn |
 | tmux の prefix（Ctrl+S） | S | Ctrl |
 | ⌘ + 右手の文字（L N P K など） | ⌘ | 文字 |
-| Esc | G | Fn |
+| Esc | 左上の端 | |
 | 矢印（← ↓ ↑ →） | Fn | J K L `;` |
 | 履歴・候補の上下（Ctrl+P / N の代わり） | Fn | L / K |
 | 単語移動 / 行頭・行末 | Fn + ⌥ / Fn + ⌘ | J・`;` |
